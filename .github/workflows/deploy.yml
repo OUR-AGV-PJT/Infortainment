@@ -30,6 +30,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix functions ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
       - run: npm run check
       - run: npm test
