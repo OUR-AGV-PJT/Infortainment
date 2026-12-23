@@ -1,0 +1,141 @@
+.vehicle-top {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.vehicle-top > .panel,
+.vehicle-history {
+  min-width: 0;
+}
+.vehicle-command {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vehicle-command p {
+  margin: 0;
+  font-size: 12px;
+}
+.vehicle-command .chat-compose {
+  border-top: 0;
+  padding-top: 0;
+}
+.vehicle-command .chat-compose input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+}
+.vehicle-command .suggestions {
+  justify-content: flex-start;
+}
+.vehicle-stop {
+  min-height: 68px;
+  border-color: #ff6b6b;
+  background: #a32020;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+}
+.vehicle-stop:hover:not(:disabled) {
+  background: #c22b2b;
+}
+.vehicle-link {
+  font-size: 12px;
+  color: var(--amber);
+  white-space: nowrap;
+}
+.vehicle-link.online {
+  color: var(--mint);
+}
+.vehicle-link.offline {
+  color: var(--red);
+}
+.vehicle-now {
+  display: block;
+  margin: 12px 0;
+  font-size: 22px;
+}
+.vehicle-state dl {
+  margin: 16px 0 8px;
+}
+.vehicle-state dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.vehicle-state dt {
+  color: var(--muted);
+}
+.vehicle-state dd {
+  margin: 0;
+  font-weight: 600;
+}
+.vehicle-history {
+  margin-bottom: 18px;
+}
+.vehicle-history ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.vehicle-history li {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.vehicle-history li strong,
+.vehicle-history li small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.vehicle-history time,
+.vehicle-history li small,
+.vehicle-history li .muted-text {
+  color: var(--muted);
+  font-size: 11px;
+}
+.vehicle-now.muted-text {
+  color: var(--muted);
+}
+.vehicle-log-filters {
+  grid-template-columns: repeat(2, minmax(120px, 220px)) auto;
+  justify-content: start;
+}
+.vehicle-log-filters > label:first-child {
+  grid-column: auto;
+}
+.vehicle-log-text {
+  white-space: normal;
+  min-width: 220px;
+}
+.vehicle-log-text small,
+.vehicle-run-select {
+  color: var(--muted);
+}
+.vehicle-run-events ul {
+  max-height: 480px;
+}
+.info-text {
+  color: var(--blue);
+}
+@media (max-width: 800px) {
+  .vehicle-top {
+    grid-template-columns: 1fr;
+  }
+  .vehicle-history li {
+    grid-template-columns: 1fr auto;
+  }
+  .vehicle-history time {
+    grid-column: 1 / -1;
+  }
+}

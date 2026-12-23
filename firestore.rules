@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owns(data) { return signedIn() && data.ownerUid == request.auth.uid; }
+    function member() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['user', 'admin']; }
+    function admin() { return member() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
+    // 서버 함수가 없는 프로젝트에서는 회원이 자기 문서 두 개를 직접 만들고 닉네임만 바꿉니다. 두 문서는 함께 써야 합니다.
+    function self(uid) { return signedIn() && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function validNickname(data) { return data.nickname is string && data.nickname.size() > 0 && data.nickname.size() <= 30 && data.nickname == data.nickname.trim(); }
+    match /public_profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if self(uid)
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'photoURL'])
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'photoURL'])
+        && request.resource.data.uid == uid
+        && validNickname(request.resource.data)
+        && request.resource.data.nickname == getAfter(/databases/$(database)/documents/users/$(uid)).data.nickname
+        && request.resource.data.photoURL == getAfter(/databases/$(database)/documents/users/$(uid)).data.get('photoURL', '');
+      allow delete: if false;
+    }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || admin());
+      allow create: if self(uid)
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'email', 'role', 'photoURL', 'backgroundURL', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'email', 'role', 'photoURL', 'backgroundURL', 'createdAt'])
+        && request.resource.data.uid == uid
+        && validNickname(request.resource.data)
+        && request.resource.data.email is string && request.resource.data.email.size() <= 254
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.role == 'user'
+        && request.resource.data.photoURL == ''
+        && request.resource.data.backgroundURL == ''
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.nickname == getAfter(/databases/$(database)/documents/public_profiles/$(uid)).data.nickname;
+      allow update: if self(uid)
+        && resource.data.role in ['user', 'admin']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname', 'updatedAt'])
+        && validNickname(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.nickname == getAfter(/databases/$(database)/documents/public_profiles/$(uid)).data.nickname;
+      allow delete: if false;
+      match /messages/{id} {
+        allow read: if member() && request.auth.uid == uid;
+        allow write: if false;
+      }
+      match /chat_requests/{id} {
+        allow read: if member() && request.auth.uid == uid;
+        allow write: if false;
+      }
+    }
+    match /raw_telematics_logs/{id} {
+      allow get: if signedIn() && (!exists(/databases/$(database)/documents/raw_telematics_logs/$(id)) || owns(resource.data));
+      allow list: if owns(resource.data);
+      allow create: if owns(request.resource.data)
+        && request.resource.data.keys().hasAll(['log', 'ownerUid', 'fileName', 'lineNumber', 'uploadedAt', 'status'])
+        && request.resource.data.keys().hasOnly(['log', 'ownerUid', 'fileName', 'lineNumber', 'uploadedAt', 'status'])
+        && request.resource.data.log is string
+        && request.resource.data.log.size() > 0 && request.resource.data.log.size() <= 10000
+        && request.resource.data.fileName is string && request.resource.data.fileName.size() <= 255
+        && request.resource.data.lineNumber is int && request.resource.data.lineNumber > 0
+        && request.resource.data.uploadedAt == request.time
+        && request.resource.data.status == 'pending';
+      allow update, delete: if false;
+    }
+    match /telematics_logs/{id} {
+      allow read: if owns(resource.data);
+      allow write: if false;
+    }
+    // 차량 명령. 가입은 누구나 할 수 있으므로 차를 움직이는 명령은 관리자만, 정지는 모든 회원이 보냅니다.
+    // 처리 결과와 sensingTable은 Raspberry Pi(서비스 계정)만 씁니다.
+    match /commandTable/{id} {
+      allow read: if member();
+      allow create: if owns(request.resource.data)
+        && request.resource.data.keys().hasAll(['time', 'cmd_string', 'arg_string', 'is_finish', 'source', 'status', 'ownerUid', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['time', 'cmd_string', 'arg_string', 'is_finish', 'source', 'status', 'ownerUid', 'createdAt'])
+        && request.resource.data.time is string && request.resource.data.time.size() == 19
+        && request.resource.data.arg_string is string
+        && request.resource.data.arg_string.size() > 0 && request.resource.data.arg_string.size() <= 200
+        && request.resource.data.is_finish == 1
+        && request.resource.data.source == 'web'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && ((member() && request.resource.data.cmd_string == 'stop' && request.resource.data.arg_string == '정지')
+          || (admin() && request.resource.data.cmd_string in ['text', 'mic']));
+      allow update, delete: if false;
+    }
+    match /sensingTable/{id} {
+      allow read: if member();
+      allow write: if false;
+    }
+    // 차량 주행 기록 (STM32·Jetson·Raspberry Pi). Raspberry Pi(서비스 계정)만 쓰고 회원은 읽기만 합니다.
+    match /vehicleLogs/{id} {
+      allow read: if member();
+      allow write: if false;
+    }
+    match /vehicleRuns/{run} {
+      allow read: if member();
+      allow write: if false;
+      match /samples/{id} {
+        allow read: if member();
+        allow write: if false;
+      }
+    }
+  }
+}

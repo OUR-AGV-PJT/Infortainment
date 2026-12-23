@@ -1,0 +1,34 @@
+node_modules/
+functions/node_modules/
+.firebase/
+*-debug.log
+dist/
+legacy/lib/
+legacy/data/
+legacy/vendor/
+legacy/config.local.js
+.env
+.env.*
+!.env.example
+.sites-runtime/
+output/
+
+# Supplied course materials and source datasets (not project source)
+/*.pdf
+/*.zip
+/log_upload/
+/data/
+
+# Local Firebase selection and credentials
+.firebaserc
+.secret.local
+functions/.secret.local
+build/
+work/
+runtime.local.json
+playwright-report/
+test-results/
+*service-account*.json
+*serviceAccount*.json
+*.pem
+*.key
